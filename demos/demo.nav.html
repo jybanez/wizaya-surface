@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Navigation Overview</title>
+  <link rel='stylesheet' href='../css/demo/demo.shell.css'>
+  <style>
+    body { margin: 0; padding: 24px; background: #0c1017; color: #d7e0f4; font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; }
+    .page { max-width: 1100px; margin: 0 auto; display: grid; gap: 14px; }
+    .panel { border: 1px solid #263146; border-radius: 10px; background: #111826; padding: 14px; display: grid; gap: 12px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .back { color: #b2c2e5; text-decoration: none; font-size: 13px; }
+    .muted { margin: 0; color: #9fb2d8; font-size: 13px; line-height: 1.5; }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .card { display: grid; gap: 8px; border: 1px solid #2b3750; border-radius: 10px; background: #0b1220; padding: 14px; text-decoration: none; color: inherit; }
+    .card:hover { border-color: #4a5f86; background: #101a2b; }
+    .card small { color: #b2c2e5; line-height: 1.45; }
+  </style>
+  <script>
+    window.demoMeta = {
+      title: "Navigation Overview",
+      overview: "Directory page for the shared navigation helpers. Each component now has its own dedicated manual/demo page.",
+      useWhen: [
+        "Use this page as the entry point when you need to compare the available navigation primitives.",
+        "Jump to the focused demo for the actual options, events, methods, and behavior contract."
+      ],
+      avoidWhen: [
+        "Do not treat this page as the component reference itself; the detailed contracts live on the dedicated pages.",
+        "Do not add new live examples here when they belong to a specific navigation helper."
+      ],
+      description: "Navigation helpers were previously overloaded into one page. This overview keeps the old route useful while directing engineers to the focused component manuals.",
+      defaultSampleCode: "Open one of the dedicated pages:\n- demo.navbar.html\n- demo.sidebar.html\n- demo.breadcrumbs.html\n- demo.dropdown.html\n- demo.dropup.html",
+      constructor: [
+        { factory: "Focused manuals", arguments: "one page per helper", returns: "Accurate component-specific docs and live examples" }
+      ],
+      methods: [
+        { method: "Navigate to component page", arguments: "none", returns: "Focused navigation helper reference" }
+      ]
+    };
+  </script>
+  <script type='module' src='../js/demo/demo.shell.js'></script>
+</head>
+<body class="demo-shell-sidebar">
+  <main class="page" data-theme="dark">
+    <section class="panel">
+      <div class="row">
+        <a class="back" href="./index.html">Back to Home</a>
+      </div>
+      <h1 class="ui-title">Navigation Overview</h1>
+      <p class="muted">Use the focused pages below. Each one covers a single helper with real options, events, methods, and live behavior instead of forcing the whole navigation family into one page.</p>
+    </section>
+    <section class="panel">
+      <div class="grid">
+        <a class="card" href="./demo.navbar.html"><strong>Navbar</strong><small>Top-level app navigation with items, actions, and action menus.</small></a>
+        <a class="card" href="./demo.sidebar.html"><strong>Sidebar</strong><small>Side navigation with collapse state, active item handling, and icon support.</small></a>
+        <a class="card" href="./demo.breadcrumbs.html"><strong>Breadcrumbs</strong><small>Stateful breadcrumb trail with add/reset helpers and optional auto-truncate.</small></a>
+        <a class="card" href="./demo.dropdown.html"><strong>Dropdown</strong><small>Bottom-anchored menu wrapper over the shared menu core.</small></a>
+        <a class="card" href="./demo.dropup.html"><strong>Dropup</strong><small>Top-anchored menu wrapper over the shared menu core.</small></a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

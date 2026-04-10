@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Window Demo</title>
+  <link rel="stylesheet" href="../css/demo/demo.shell.css">
+  <style>
+    body { margin: 0; padding: 24px; background: #0c1017; color: #d7e0f4; font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; }
+    .page { max-width: 1180px; margin: 0 auto; display: grid; gap: 14px; }
+    .panel { border: 1px solid #263146; border-radius: 10px; background: #111826; padding: 14px; display: grid; gap: 12px; }
+    .row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .muted { margin: 0; color: #9fb2d8; font-size: 13px; line-height: 1.45; }
+    .window-host { position: relative; min-height: 560px; border: 1px solid #2b3750; border-radius: 12px; background: radial-gradient(circle at top left, rgba(72, 108, 182, 0.14), transparent 24%), #0a111d; overflow: hidden; }
+    .log, pre:not(.log) { margin: 0; white-space: pre-wrap; font-size: 12px; font-family: Consolas, "Courier New", monospace; border: 1px solid #2b3750; border-radius: 8px; background: #0b1220; padding: 10px; overflow: auto; }
+    .log { color: #b2c2e5; min-height: 200px; }
+    .window-card { display: grid; gap: 12px; padding: 16px; }
+    .window-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .window-stat { display: grid; gap: 4px; border: 1px solid #263146; border-radius: 10px; background: #0b1220; padding: 10px; }
+    .window-stat strong { font-size: 12px; color: #8db5ff; text-transform: uppercase; letter-spacing: 0.06em; }
+    .fill-surface {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      background: linear-gradient(135deg, rgba(17, 24, 38, 0.9), rgba(26, 44, 76, 0.92));
+    }
+    .fill-card {
+      width: min(420px, calc(100% - 32px));
+      display: grid;
+      gap: 10px;
+      border: 1px solid #37507a;
+      border-radius: 14px;
+      background: rgba(7, 12, 20, 0.88);
+      padding: 18px;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.28);
+    }
+    .fill-card strong { font-size: 18px; color: #ffffff; }
+    .fill-card small { color: #9fb2d8; line-height: 1.45; }
+  </style>
+  <script type="module">
+    import { uiLoader } from "../js/ui/ui.loader.js";
+    window.__demoLoaderReady = uiLoader.loadMany(["ui.window"]);
+  </script>
+  <script>
+    window.demoMeta = {
+      title: "Window Demo",
+      overview: "Single managed window shell behavior over the shared desktop-style subsystem: drag, resize, header actions, state controls, and full-body content fill.",
+      useWhen: [
+        "Use <code>manager.createWindow(...)</code> when the app needs one non-modal floating surface without committing to a larger workspace orchestration flow.",
+        "Use it for detached inspectors, editor shells, or embedded surfaces that should remain interactive while the rest of the page stays available."
+      ],
+      avoidWhen: [
+        "Do not use it for short blocking decisions; use dialogs or modals instead.",
+        "Do not use this page as the reference for multi-window coordination or workspace taskbars; use the dedicated Window Manager demo for that."
+      ],
+      description: "This page keeps the focus on one managed window instance. It demonstrates the window shell itself: open/close, focus, drag, resize, header actions, runtime content replacement, and the full-fill body path used by embedded surfaces.",
+      defaultSampleCode: `const manager = createWindowManager({ container: host });
+
+const win = manager.createWindow({
+  id: "sample-window",
+  title: "Sample Window",
+  width: 520,
+  height: 320,
+  content: buildWindowCard(),
+  headerActions: [{
+    id: "refresh",
+    label: "Refresh",
+    onClick() {
+      refreshWindowData();
+    },
+  }],
+});`,
+      constructor: [
+        { factory: "<code>createWindowManager(options)</code>", arguments: "manager options", returns: "Window-manager instance" },
+        { factory: "<code>manager.createWindow(options)</code>", arguments: "window options", returns: "Window instance" }
+      ],
+      options: [
+        { option: "<code>title</code>", default: "<code>\"Window\"</code>", description: "Title-bar label." },
+        { option: "<code>content</code>", default: "<code>null</code>", description: "Node, HTML string, or content factory for the body." },
+        { option: "<code>headerActions</code>", default: "<code>[]</code>", description: "Extra title-bar actions before the minimize/maximize/close controls." },
+        { option: "<code>draggable</code>", default: "<code>true</code>", description: "Enables title-bar drag." },
+        { option: "<code>resizable</code>", default: "<code>true</code>", description: "Enables edge and corner resize handles." },
+        { option: "<code>minimizable</code>", default: "<code>true</code>", description: "Enables minimize and taskbar recovery." },
+        { option: "<code>maximizable</code>", default: "<code>true</code>", description: "Enables maximize and restore behavior." },
+        { option: "<code>initialState</code>", default: "<code>\"normal\"</code>", description: "Initial window state.", values: ["normal", "maximized", "minimized"] }
+      ],
+      propertiesText: "No stable public instance properties are documented. Use <code>getState()</code> plus the instance methods instead of reading DOM state directly.",
+      events: [
+        { event: "<code>onOpen</code>", arguments: "<code>(state)</code>", returns: "<code>void</code>" },
+        { event: "<code>onClose</code>", arguments: "<code>(meta, state)</code>", returns: "<code>void</code>" },
+        { event: "<code>onFocus</code>", arguments: "<code>(state)</code>", returns: "<code>void</code>" },
+        { event: "<code>onStateChange</code>", arguments: "<code>({ type, state })</code>", returns: "<code>void</code>" }
+      ],
+      methods: [
+        { method: "<code>open()</code> / <code>close(meta?)</code>", arguments: "optional close metadata", returns: "<code>boolean</code>" },
+        { method: "<code>focus()</code>", arguments: "none", returns: "<code>boolean</code>" },
+        { method: "<code>minimize()</code> / <code>maximize()</code> / <code>restore()</code>", arguments: "none", returns: "<code>boolean</code>" },
+        { method: "<code>setTitle(title)</code>", arguments: "new title string", returns: "<code>void</code>" },
+        { method: "<code>setContent(content)</code>", arguments: "Node, string, or factory result", returns: "<code>void</code>" },
+        { method: "<code>setPosition(...)</code> / <code>setSize(...)</code>", arguments: "rect values", returns: "<code>void</code>" }
+      ]
+    };
+  </script>
+  <script type="module" src="../js/demo/demo.shell.js"></script>
+</head>
+<body class="demo-shell-sidebar">
+  <main class="page">
+    <section class="panel">
+      <h1 class="ui-title">Window Demo</h1>
+      <p class="muted">Focused demo for the single managed window shell. Use the separate <code>Window Manager</code> page for multi-window workspaces, stacking, taskbars, and iframe-hosted workspace composition.</p>
+    </section>
+
+    <section class="panel">
+      <h2 class="ui-title">Single Window Shell</h2>
+      <p class="muted">This surface keeps one managed window alive and lets you drive it through the public API. The point here is the shell behavior itself, not workspace orchestration.</p>
+      <div class="row">
+        <button id="openWindowBtn" class="ui-button ui-button-primary" type="button">Open Window</button>
+        <button id="focusWindowBtn" class="ui-button" type="button">Focus</button>
+        <button id="minimizeWindowBtn" class="ui-button" type="button">Minimize</button>
+        <button id="maximizeWindowBtn" class="ui-button" type="button">Maximize</button>
+        <button id="restoreWindowBtn" class="ui-button" type="button">Restore</button>
+        <button id="renameWindowBtn" class="ui-button" type="button">Rename</button>
+        <button id="replaceContentBtn" class="ui-button" type="button">Replace Content</button>
+        <button id="toggleFillBtn" class="ui-button" type="button">Toggle Fill Content</button>
+        <button id="closeWindowBtn" class="ui-button ui-button-ghost" type="button">Close</button>
+      </div>
+      <div id="windowHost" class="window-host"></div>
+      <pre id="windowCode"></pre>
+      <pre id="windowLog" class="log">No events yet.</pre>
+    </section>
+  </main>
+  <script type="module">
+    import { uiLoader } from "../js/ui/ui.loader.js";
+    await window.__demoLoaderReady;
+    const createWindowManager = await uiLoader.get("ui.window");
+
+    const host = document.getElementById("windowHost");
+    const log = document.getElementById("windowLog");
+    const code = document.getElementById("windowCode");
+
+    const manager = createWindowManager({
+      container: host,
+      showTaskbar: true,
+      taskbarMode: "minimized-only",
+    });
+
+    let mode = "card";
+    let titleIndex = 1;
+    let win = null;
+
+    code.textContent = buildCodeSample();
+
+    document.getElementById("openWindowBtn").addEventListener("click", () => {
+      ensureWindow().open();
+      ensureWindow().focus();
+    });
+    document.getElementById("focusWindowBtn").addEventListener("click", () => ensureWindow().focus());
+    document.getElementById("minimizeWindowBtn").addEventListener("click", () => ensureWindow().minimize());
+    document.getElementById("maximizeWindowBtn").addEventListener("click", () => ensureWindow().maximize());
+    document.getElementById("restoreWindowBtn").addEventListener("click", () => ensureWindow().restore());
+    document.getElementById("renameWindowBtn").addEventListener("click", () => {
+      titleIndex += 1;
+      ensureWindow().setTitle(`Sample Window ${titleIndex}`);
+      writeLog("window.rename", { title: `Sample Window ${titleIndex}` });
+    });
+    document.getElementById("replaceContentBtn").addEventListener("click", () => {
+      mode = "card";
+      ensureWindow().setContent(buildWindowCard());
+      code.textContent = buildCodeSample();
+      writeLog("window.content.replace", { mode });
+    });
+    document.getElementById("toggleFillBtn").addEventListener("click", () => {
+      mode = mode === "fill" ? "card" : "fill";
+      ensureWindow().setContent(mode === "fill" ? buildFillSurface() : buildWindowCard());
+      code.textContent = buildCodeSample();
+      writeLog("window.content.toggle", { mode });
+    });
+    document.getElementById("closeWindowBtn").addEventListener("click", async () => {
+      if (!win) {
+        return;
+      }
+      await win.close({ reason: "toolbar-close" });
+    });
+
+    function ensureWindow() {
+      if (win) {
+        return win;
+      }
+      win = manager.createWindow({
+        id: "sample-window",
+        title: "Sample Window 1",
+        x: 36,
+        y: 32,
+        width: 540,
+        height: 340,
+        content: buildWindowCard(),
+        headerActions: [{
+          id: "refresh",
+          label: "Refresh",
+          onClick() {
+            writeLog("window.header.refresh", { ok: true });
+          },
+        }],
+        onOpen(state) {
+          writeLog("window.open", state);
+        },
+        onClose(meta, state) {
+          writeLog("window.close", { meta, state });
+        },
+        onFocus(state) {
+          writeLog("window.focus", state);
+        },
+        onStateChange(payload) {
+          writeLog("window.state", payload);
+        },
+      });
+      return win;
+    }
+
+    function buildWindowCard() {
+      const wrapper = document.createElement("div");
+      wrapper.className = "window-card";
+      wrapper.innerHTML = `
+        <p class="muted">Single-window shell example using regular padded body content. Drag, resize, maximize, minimize, and runtime content replacement are all driven through the shared public API.</p>
+        <div class="window-grid">
+          <div class="window-stat"><strong>Status</strong><span>Interactive</span></div>
+          <div class="window-stat"><strong>Shell</strong><span>Regular body content</span></div>
+          <div class="window-stat"><strong>Header Action</strong><span>Refresh</span></div>
+          <div class="window-stat"><strong>Taskbar Mode</strong><span>Minimized-only</span></div>
+        </div>
+      `;
+      return wrapper;
+    }
+
+    function buildFillSurface() {
+      const root = document.createElement("div");
+      root.className = "fill-surface";
+      root.setAttribute("data-ui-window-fill", "true");
+      root.innerHTML = `
+        <div class="fill-card">
+          <strong>Full-Body Content Fill</strong>
+          <small>This mode demonstrates the shared <code>data-ui-window-fill="true"</code> path used by embedded surfaces such as <code>ui.iframe.host</code>. The window shell removes body padding and lets the child surface occupy the full body.</small>
+        </div>
+      `;
+      return root;
+    }
+
+    function buildCodeSample() {
+      if (mode === "fill") {
+        return `const win = manager.createWindow({
+  id: "sample-window",
+  title: "Sample Window",
+  content: buildFillSurface(),
+});
+
+function buildFillSurface() {
+  const root = document.createElement("div");
+  root.setAttribute("data-ui-window-fill", "true");
+  return root;
+}`;
+      }
+      return `const win = manager.createWindow({
+  id: "sample-window",
+  title: "Sample Window",
+  width: 540,
+  height: 340,
+  content: buildWindowCard(),
+  headerActions: [{
+    id: "refresh",
+    label: "Refresh",
+    onClick() {
+      refreshWindowData();
+    },
+  }],
+});`;
+    }
+
+    function writeLog(label, payload) {
+      const line = `[${new Date().toISOString()}] ${label}\n${JSON.stringify(payload ?? {}, null, 2)}\n`;
+      log.textContent = log.textContent === "No events yet." ? line : `${line}\n${log.textContent}`;
+    }
+  </script>
+</body>
+</html>

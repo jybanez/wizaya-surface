@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UI Utilities Overview</title>
+  <link rel='stylesheet' href='../css/demo/demo.shell.css'>
+  <style>
+    body { margin: 0; padding: 24px; background: #0c1017; color: #d7e0f4; font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; }
+    .page { max-width: 1100px; margin: 0 auto; display: grid; gap: 14px; }
+    .panel { border: 1px solid #263146; border-radius: 10px; background: #111826; padding: 14px; display: grid; gap: 12px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .back { color: #b2c2e5; text-decoration: none; font-size: 13px; }
+    .muted { margin: 0; color: #9fb2d8; font-size: 13px; line-height: 1.5; }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .card { display: grid; gap: 8px; border: 1px solid #2b3750; border-radius: 10px; background: #0b1220; padding: 14px; text-decoration: none; color: inherit; }
+    .card:hover { border-color: #4a5f86; background: #101a2b; }
+    .card small { color: #b2c2e5; line-height: 1.45; }
+  </style>
+  <script>
+    window.demoMeta = {
+      title: "UI Utilities Overview",
+      overview: "Directory page for shared utility helpers that now have their own focused manuals.",
+      useWhen: [
+        "Use this page as the entry point when you need toast, select, toggle, or shared button references.",
+        "Jump to the focused page for the actual options, events, methods, and behavior contract."
+      ],
+      avoidWhen: [
+        "Do not treat this page as the component reference itself; the detailed contracts live on the dedicated pages.",
+        "Do not add new live examples here when they belong to a specific utility helper."
+      ],
+      description: "Utilities were previously overloaded into one broad playground. This overview keeps the route useful while directing engineers to focused pages.",
+      defaultSampleCode: "Open one of the dedicated pages:\n- demo.toast.html\n- demo.select.html\n- demo.toggle.button.html\n- demo.toggle.group.html\n- demo.buttons.html",
+      constructor: [
+        { factory: "Focused manuals", arguments: "one page per helper", returns: "Accurate component-specific docs and live examples" }
+      ],
+      methods: [
+        { method: "Navigate to component page", arguments: "none", returns: "Focused utility helper reference" }
+      ]
+    };
+  </script>
+  <script type='module' src='../js/demo/demo.shell.js'></script>
+</head>
+<body class="demo-shell-sidebar">
+  <main class="page" data-theme="dark">
+    <section class="panel">
+      <div class="row"><a class="back" href="./index.html">Back to Home</a></div>
+      <h1 class="ui-title">UI Utilities Overview</h1>
+      <p class="muted">Use the focused pages below. Each one documents a single helper or style surface instead of forcing toast, select, toggles, and buttons into one page.</p>
+    </section>
+    <section class="panel">
+      <div class="grid">
+        <a class="card" href="./demo.toast.html"><strong>Toast</strong><small>Transient status feedback with semantic variants, icon override/suppression, and optional speech.</small></a>
+        <a class="card" href="./demo.select.html"><strong>Select</strong><small>Single-select and multi-select helper with searchable mode and shared floating menu behavior.</small></a>
+        <a class="card" href="./demo.toggle.button.html"><strong>Toggle Button</strong><small>Standalone pressed/not-pressed button primitive.</small></a>
+        <a class="card" href="./demo.toggle.group.html"><strong>Toggle Group</strong><small>Grouped toggles for multi-select and single-select state sets.</small></a>
+        <a class="card" href="./demo.buttons.html"><strong>Buttons</strong><small>Reference page for shared button style classes and emphasis variants.</small></a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

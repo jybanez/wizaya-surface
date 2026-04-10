@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tree Grid Demo</title>
+  <link rel='stylesheet' href='../css/demo/demo.shell.css'>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #0c1017;
+      color: #d7e0f4;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .page {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+    .panel {
+      border: 1px solid #263146;
+      border-radius: 10px;
+      background: #111826;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .back {
+      color: #b2c2e5;
+      text-decoration: none;
+      font-size: 13px;
+    }
+    .muted {
+      margin: 0;
+      color: #9fb2d8;
+      font-size: 13px;
+    }
+    .log {
+      margin: 0;
+      white-space: pre-wrap;
+      font-size: 12px;
+      color: #b2c2e5;
+      font-family: Consolas, "Courier New", monospace;
+      border: 1px solid #2b3750;
+      border-radius: 8px;
+      background: #0b1220;
+      padding: 10px;
+      height: 220px;
+      overflow-y: auto;
+      overflow-x: auto;
+    }
+    .guidance {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+    }
+    .guidance-card {
+      border: 1px solid #2b3750;
+      border-radius: 8px;
+      background: #0b1220;
+      padding: 12px;
+      display: grid;
+      gap: 6px;
+    }
+    .guidance-card h3,
+    .guidance-card p {
+      margin: 0;
+    }
+    .guidance-card p {
+      color: #9fb2d8;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #2f4e85;
+      color: #d7e0f4;
+      font-size: 11px;
+    }
+    #treeGridHostLarge .ui-tree-grid-table-wrap {
+      height: 420px;
+      max-height: 420px;
+    }
+  </style>
+  <script type="module">
+    import { uiLoader } from "../js/ui/ui.loader.js";
+    window.__demoLoaderReady = uiLoader.loadMany(["ui.tree.grid"]);
+  </script>
+  <script>
+    window.demoMeta = {
+      title: "Tree Grid",
+      overview: "Tree-aware grid helper for parent-child rows with aligned tabular columns, search, lazy loading, and optional virtualization.",
+      useWhen: [
+        "Use <code>createTreeGrid(...)</code> when hierarchy must stay tabular and the first column carries parent-child indentation.",
+        "Use it when expand/collapse, aligned columns, and tree-aware search all need to coexist."
+      ],
+      avoidWhen: [
+        "Do not use it for flat tables; use <code>createGrid(...)</code>.",
+        "Do not use it for purely visual relationship reading; use <code>createHierarchyMap(...)</code>."
+      ],
+      description: "This demo shows the narrow space where tree data still needs grid behavior. It covers standard tree-grid rendering, lazy child loading, and a chrome-less variation without turning the helper into a generic graph surface.",
+      defaultSampleCode: `const treeGrid = createTreeGrid(host, {\n  rows,\n  columns,\n  defaultExpanded: true,\n  selectable: "single",\n});`,
+      sectionSamples: {
+        "lazy tree grid (chrome-less)": `createTreeGrid(host, {\n  rows,\n  chrome: false,\n  lazyLoadChildren(row) {\n    return fetchChildren(row.id);\n  },\n});`,
+        "large tree grid (virtualized)": `createTreeGrid(host, {\n  rows: largeRows,\n  columns,\n  enableVirtualization: true,\n  virtualRowHeight: 42,\n});`
+      },
+      constructor: [
+        { factory: "<code>createTreeGrid(container, options)</code>", arguments: "<code>container</code>, tree-grid <code>options</code>", returns: "Tree-grid instance with expand/search/data lifecycle methods" }
+      ],
+      options: [
+        { option: "<code>rows</code> / <code>columns</code>", default: "<code>[]</code> / <code>[]</code>", description: "Tree row payload plus tabular column definitions. If no column declares <code>tree: true</code>, the helper promotes the first column automatically." },
+        { option: "<code>rowKey</code> / <code>getRowId</code>", default: "<code>\"id\"</code> / <code>null</code>", description: "Stable row identifier field or explicit id resolver." },
+        { option: "<code>getChildren</code> / <code>indent</code>", default: "<code>null</code> / <code>18</code>", description: "Custom child resolver plus first-column indentation size." },
+        { option: "<code>defaultExpanded</code> / <code>expandedRowIds</code>", default: "<code>false</code> / <code>[]</code>", description: "Initial expansion behavior for loaded rows." },
+        { option: "<code>selectable</code> / <code>selectedRowIds</code>", default: "<code>\"none\"</code> / <code>[]</code>", description: "Selection mode and initial selected row ids." },
+        { option: "<code>enableColumnResize</code>", default: "<code>false</code>", description: "Adds resize handles and emits normalized column-width updates." },
+        { option: "<code>enableVirtualization</code>", default: "<code>false</code>", description: "Enables fixed-row-height virtualization once the visible row count crosses <code>virtualThreshold</code>." },
+        { option: "<code>virtualRowHeight</code>, <code>virtualOverscan</code>, <code>virtualThreshold</code>", default: "<code>40</code>, <code>8</code>, <code>120</code>", description: "Virtualization tuning values for row height, overscan, and activation threshold." },
+        { option: "<code>minColumnWidth</code> / <code>columnWidths</code>", default: "<code>72</code> / <code>{}</code>", description: "Minimum resize width plus explicit per-column width overrides." },
+        { option: "<code>searchTerm</code> / <code>searchFields</code>", default: "<code>\"\"</code> / all column keys", description: "Tree-aware search term and the fields used for matching." },
+        { option: "<code>autoExpandMatches</code> / <code>highlightMatches</code>", default: "<code>true</code> / <code>true</code>", description: "Controls automatic ancestor reveal and inline highlight behavior while search is active." },
+        { option: "<code>lazyLoadChildren</code>", default: "<code>null</code>", description: "Loads child rows only when expandable parents are opened." },
+        { option: "<code>chrome</code> / <code>ariaLabel</code>", default: "<code>true</code> / <code>\"Tree grid\"</code>", description: "Controls outer shell rendering and the table-level accessible label." }
+      ],
+      events: [
+        { event: "<code>onRowClick</code>", arguments: "<code>{ row, rowId, depth, entry, event }</code>", returns: "No return effect" },
+        { event: "<code>onToggle</code>", arguments: "<code>{ row, rowId, expanded, depth }</code>", returns: "No return effect" },
+        { event: "<code>onSelectionChange</code>", arguments: "<code>{ selectedRowIds, selectedRows }</code>", returns: "No return effect" },
+        { event: "<code>onLoadChildren</code>", arguments: "<code>(row, children, state)</code>", returns: "No return effect" },
+        { event: "<code>onColumnResize</code>", arguments: "<code>{ key, width, columnWidths }</code>", returns: "No return effect" }
+      ],
+      methods: [
+        { method: "<code>getData()</code>", arguments: "none", returns: "Current normalized tree rows" },
+        { method: "<code>getVisibleRows()</code>", arguments: "none", returns: "Current flattened visible row entries" },
+        { method: "<code>getExpandedRowIds()</code>", arguments: "none", returns: "Current expanded row ids" },
+        { method: "<code>setExpanded(rowId, expanded)</code>", arguments: "row id and target state", returns: "<code>Promise&lt;boolean&gt;</code>" },
+        { method: "<code>loadChildren(rowId)</code>", arguments: "row id", returns: "<code>Promise&lt;Array&gt;</code>" },
+        { method: "<code>refreshChildren(rowId)</code>", arguments: "row id", returns: "<code>Promise&lt;Array&gt;</code>" },
+        { method: "<code>toggleRow(rowId)</code>", arguments: "row id", returns: "<code>Promise&lt;boolean&gt;</code>" },
+        { method: "<code>expandAll()</code>", arguments: "none", returns: "<code>void</code>" },
+        { method: "<code>collapseAll()</code>", arguments: "none", returns: "<code>void</code>" },
+        { method: "<code>setRows(rows)</code>", arguments: "tree row array", returns: "<code>void</code>" },
+        { method: "<code>update(options)</code>", arguments: "partial options patch", returns: "<code>void</code>" },
+        { method: "<code>setSearchTerm(term)</code>", arguments: "string", returns: "<code>void</code>" },
+        { method: "<code>clearSearch()</code>", arguments: "none", returns: "<code>void</code>" },
+        { method: "<code>getState()</code>", arguments: "none", returns: "Rows, visible rows, expansion, selection, search, and merged options" },
+        { method: "<code>destroy()</code>", arguments: "none", returns: "<code>void</code>" }
+      ],
+      propertiesText: [
+        "Column definitions support tree-specific fields such as <code>tree: true</code> and <code>icon(row, entry)</code> plus standard layout fields like <code>width</code>, <code>align</code>, <code>wrap</code>, and <code>className</code>.",
+        "For non-tree columns, prefer <code>renderCell({ row, value, key, column, entry })</code> for custom content. The helper also accepts the older <code>render(value, row, entry)</code> alias for compatibility.",
+        "<code>getState()</code> exposes the current <code>rows</code>, flattened <code>visibleRows</code>, <code>expandedRowIds</code>, <code>selectedRowIds</code>, <code>search</code>, and merged <code>options</code>."
+      ]
+    };
+  </script>
+  <script type='module' src='../js/demo/demo.shell.js'></script>
+</head>
+<body class="demo-shell-sidebar">
+  <main class="page" data-theme="dark">
+    <section class="panel">
+      <div class="row">
+        <a class="back" href="./index.html">← Back to Home</a>
+        <button id="themeToggle" class="ui-button" type="button">Toggle Theme</button>
+      </div>
+      <h1 class="ui-title">Tree Grid Demo</h1>
+      <p class="muted">Hierarchical rows with first-column indentation and aligned succeeding columns.</p>
+    </section>
+
+    <section class="panel">
+      <h2 class="ui-title">Use This When</h2>
+      <div class="guidance">
+        <article class="guidance-card">
+          <h3>Use this when</h3>
+          <p>Use <code>createTreeGrid(...)</code> when hierarchy needs aligned columns, expandable rows, tree-aware search, lazy loading, or virtualization.</p>
+        </article>
+        <article class="guidance-card">
+          <h3>Do not use this when</h3>
+          <p>Do not use it for flat tables or purely visual hierarchy exploration. Use <code>createGrid(...)</code> for flat data and <code>createHierarchyMap(...)</code> for visual relationship reading.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="row">
+        <input id="treeGridSearch" class="ui-input" type="search" placeholder="Search tree grid">
+        <button id="clearTreeGridSearchBtn" class="ui-button" type="button">Clear Search</button>
+        <button id="expandAllBtn" class="ui-button" type="button">Expand All</button>
+        <button id="collapseAllBtn" class="ui-button" type="button">Collapse All</button>
+      </div>
+      <div id="treeGridHost"></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="ui-title">Lazy Tree Grid (Chrome-less)</h2>
+      <p class="muted">Rows marked with <code>hasChildren: true</code> load children only on expand. This instance also uses <code>chrome: false</code>.</p>
+      <div class="row">
+        <button id="refreshLazyIncidentBtn" class="ui-button" type="button">Refresh Incident 42 Children</button>
+        <button id="expandLazyRootBtn" class="ui-button" type="button">Expand Incident 42</button>
+      </div>
+      <div id="treeGridHostLazy"></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="ui-title">Large Tree Grid (Virtualized)</h2>
+      <p class="muted">Flattened visible rows are virtualized with fixed row height.</p>
+      <div class="row">
+        <input id="treeGridLargeSearch" class="ui-input" type="search" placeholder="Search large tree grid">
+        <button id="clearTreeGridLargeSearchBtn" class="ui-button" type="button">Clear Search</button>
+        <button id="expandAllLargeBtn" class="ui-button" type="button">Expand All</button>
+        <button id="collapseAllLargeBtn" class="ui-button" type="button">Collapse All</button>
+      </div>
+      <div id="treeGridHostLarge"></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="ui-title">Event Log</h2>
+      <pre id="log" class="log">No events yet.</pre>
+    </section>
+  </main>
+
+  <script type="module">
+    import { uiLoader } from "../js/ui/ui.loader.js";
+    await window.__demoLoaderReady;
+    const createTreeGrid = await uiLoader.get("ui.tree.grid");
+
+    const page = document.querySelector("main.page");
+    const log = document.getElementById("log");
+
+    function writeLog(label, payload) {
+      const line = `[${new Date().toISOString()}] ${label}\n${JSON.stringify(payload ?? {}, null, 2)}\n`;
+      log.textContent = log.textContent === "No events yet." ? line : `${line}\n${log.textContent}`;
+    }
+
+    function createCellActionButton({ label, icon, tone = "borderless", onClick }) {
+      const button = document.createElement("button");
+      const toneClass = tone === "danger" ? "ui-button-danger" : "ui-button-borderless";
+      button.className = `ui-button ui-button-icon ${toneClass} ui-cell-action`;
+      button.type = "button";
+      button.setAttribute("aria-label", label);
+      button.title = label;
+      button.innerHTML = icon;
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (typeof onClick === "function") {
+          onClick(event);
+        }
+      });
+      return button;
+    }
+
+    function createActionCell(row, scope) {
+      const host = document.createElement("div");
+      host.className = "ui-cell-actions";
+
+      host.appendChild(createCellActionButton({
+        label: "View details",
+        icon: '<svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+        onClick() {
+          writeLog(`${scope}.view`, { rowId: row.id, label: row.label, type: row.type });
+        },
+      }));
+
+      if (row.type !== "resource") {
+        host.appendChild(createCellActionButton({
+          label: "Edit row",
+          icon: '<svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><path d="m4 20 4.5-1 9-9-3.5-3.5-9 9L4 20Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m12.5 5.5 3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+          onClick() {
+            writeLog(`${scope}.edit`, { rowId: row.id, label: row.label, type: row.type });
+          },
+        }));
+      }
+
+      host.appendChild(createCellActionButton({
+        label: row.type === "incident" ? "Add child row" : "Remove row",
+        tone: row.type === "incident" ? "borderless" : "danger",
+        icon: row.type === "incident"
+          ? '<svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+          : '<svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><path d="M5 7h14M9 7V4h6v3m-7 3v7m4-7v7m4-7v7M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        onClick() {
+          writeLog(row.type === "incident" ? `${scope}.addChild` : `${scope}.remove`, {
+            rowId: row.id,
+            label: row.label,
+            type: row.type,
+          });
+        },
+      }));
+
+      return host;
+    }
+
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      page.dataset.theme = page.dataset.theme === "dark" ? "light" : "dark";
+      writeLog("theme.toggle", { theme: page.dataset.theme });
+    });
+
+    const rows = [
+      {
+        id: "incident-16",
+        label: "Incident 16",
+        type: "incident",
+        status: "active",
+        location: "Guadalupe",
+        createdAt: "2026-03-10 08:54",
+        children: [
+          {
+            id: "assignment-16-1",
+            label: "Team Alpha",
+            type: "assignment",
+            status: "requested",
+            location: "Sector 4",
+            createdAt: "2026-03-10 09:03",
+          },
+          {
+            id: "assignment-16-2",
+            label: "Team Bravo",
+            type: "assignment",
+            status: "accepted",
+            location: "Sector 6",
+            createdAt: "2026-03-10 09:04",
+            children: [
+              {
+                id: "resource-16-2-1",
+                label: "Medical Kit",
+                type: "resource",
+                status: "allocated",
+                location: "Vehicle A",
+                createdAt: "2026-03-10 09:08",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "incident-15",
+        label: "Incident 15",
+        type: "incident",
+        status: "resolved",
+        location: "Talamban",
+        createdAt: "2026-03-09 22:10",
+        children: [
+          {
+            id: "assignment-15-1",
+            label: "Team Delta",
+            type: "assignment",
+            status: "completed",
+            location: "Zone 2",
+            createdAt: "2026-03-09 22:20",
+          },
+        ],
+      },
+    ];
+
+    const lazyRows = [
+      {
+        id: "incident-42",
+        label: "Incident 42",
+        type: "incident",
+        status: "active",
+        location: "Mabolo",
+        createdAt: "2026-03-11 09:05",
+        hasChildren: true,
+      },
+      {
+        id: "incident-43",
+        label: "Incident 43",
+        type: "incident",
+        status: "pending",
+        location: "Banilad",
+        createdAt: "2026-03-11 09:11",
+        hasChildren: true,
+      },
+    ];
+
+    const largeRows = Array.from({ length: 250 }, (_, incidentIndex) => ({
+      id: `incident-${incidentIndex + 100}`,
+      label: `Incident ${incidentIndex + 100}`,
+      type: "incident",
+      status: incidentIndex % 2 === 0 ? "active" : "pending",
+      location: ["Guadalupe", "Talamban", "Lahug", "Mabolo"][incidentIndex % 4],
+      createdAt: `2026-03-${String((incidentIndex % 28) + 1).padStart(2, "0")} 08:${String(incidentIndex % 60).padStart(2, "0")}`,
+      children: Array.from({ length: 6 }, (_, teamIndex) => ({
+        id: `incident-${incidentIndex + 100}-team-${teamIndex + 1}`,
+        label: `Team ${String.fromCharCode(65 + (teamIndex % 6))}`,
+        type: "assignment",
+        status: ["requested", "accepted", "on_scene"][teamIndex % 3],
+        location: `Sector ${teamIndex + 1}`,
+        createdAt: `2026-03-${String((incidentIndex % 28) + 1).padStart(2, "0")} 09:${String((incidentIndex + teamIndex) % 60).padStart(2, "0")}`,
+        children: Array.from({ length: 2 }, (_, resourceIndex) => ({
+          id: `incident-${incidentIndex + 100}-team-${teamIndex + 1}-resource-${resourceIndex + 1}`,
+          label: resourceIndex === 0 ? "Medical Kit" : "Traffic Cone",
+          type: "resource",
+          status: "allocated",
+          location: `Vehicle ${String.fromCharCode(65 + resourceIndex)}`,
+          createdAt: `2026-03-${String((incidentIndex % 28) + 1).padStart(2, "0")} 09:${String((incidentIndex + teamIndex + resourceIndex + 10) % 60).padStart(2, "0")}`,
+        })),
+      })),
+    }));
+
+    const treeGrid = createTreeGrid(document.getElementById("treeGridHost"), {
+      rows,
+      defaultExpanded: true,
+      enableColumnResize: true,
+      selectable: "single",
+      columns: [
+        {
+          key: "label",
+          label: "Name",
+          tree: true,
+          width: "320px",
+          icon(row) {
+            if (row.type === "incident") {
+              return '<svg viewBox="0 0 24 24"><path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z"/><path d="M12 12 4 7M12 12l8-5M12 12v9"/></svg>';
+            }
+            if (row.type === "assignment") {
+              return '<svg viewBox="0 0 24 24"><path d="M12 21s-6-4.35-6-10a6 6 0 1 1 12 0c0 5.65-6 10-6 10Z"/><path d="M12 11.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg>';
+            }
+            return '<svg viewBox="0 0 24 24"><path d="M4 7h16M7 4v16M17 4v16"/></svg>';
+          },
+        },
+        {
+          key: "status",
+          label: "Status",
+          width: "140px",
+          renderCell({ value }) {
+            const chip = document.createElement("span");
+            chip.className = "status-pill";
+            chip.textContent = String(value || "");
+            return chip;
+          },
+        },
+        { key: "location", label: "Location", width: "220px" },
+        { key: "createdAt", label: "Created", width: "180px" },
+        {
+          key: "actions",
+          label: "Actions",
+          width: "168px",
+          align: "right",
+          renderCell({ row }) {
+            return createActionCell(row, "treeGrid");
+          },
+        },
+      ],
+      onToggle(payload) {
+        writeLog("treeGrid.toggle", payload);
+      },
+      onRowClick(payload) {
+        writeLog("treeGrid.rowClick", payload);
+      },
+      onSelectionChange(payload) {
+        writeLog("treeGrid.selection", payload);
+      },
+    });
+
+    const treeGridLarge = createTreeGrid(document.getElementById("treeGridHostLarge"), {
+      rows: largeRows,
+      defaultExpanded: false,
+      enableColumnResize: true,
+      enableVirtualization: true,
+      virtualRowHeight: 40,
+      virtualOverscan: 10,
+      virtualThreshold: 100,
+      selectable: "none",
+      columns: [
+        {
+          key: "label",
+          label: "Name",
+          tree: true,
+          width: "320px",
+        },
+        { key: "status", label: "Status", width: "140px" },
+        { key: "location", label: "Location", width: "220px" },
+        { key: "createdAt", label: "Created", width: "180px" },
+        {
+          key: "actions",
+          label: "Actions",
+          width: "132px",
+          align: "right",
+          renderCell({ row }) {
+            return createActionCell(row, "treeGridLarge");
+          },
+        },
+      ],
+      onToggle(payload) {
+        writeLog("treeGridLarge.toggle", {
+          rowId: payload.rowId,
+          expanded: payload.expanded,
+          depth: payload.depth,
+        });
+      },
+    });
+
+    const lazyChildMap = {
+      "incident-42": [
+        {
+          id: "assignment-42-1",
+          label: "SWAT Dispatch",
+          type: "assignment",
+          status: "requested",
+          location: "Block 3",
+          createdAt: "2026-03-11 09:07",
+          hasChildren: true,
+        },
+        {
+          id: "assignment-42-2",
+          label: "Medical Team",
+          type: "assignment",
+          status: "accepted",
+          location: "Block 3",
+          createdAt: "2026-03-11 09:09",
+        },
+      ],
+      "assignment-42-1": [
+        {
+          id: "resource-42-1-1",
+          label: "Breach Kit",
+          type: "resource",
+          status: "allocated",
+          location: "Vehicle B",
+          createdAt: "2026-03-11 09:10",
+        },
+      ],
+      "incident-43": [
+        {
+          id: "assignment-43-1",
+          label: "Fire Response",
+          type: "assignment",
+          status: "requested",
+          location: "Sector 9",
+          createdAt: "2026-03-11 09:13",
+        },
+      ],
+    };
+
+    async function lazyLoadChildren(row) {
+      writeLog("treeGridLazy.loadChildren.begin", { rowId: row.id, label: row.label });
+      await new Promise((resolve) => setTimeout(resolve, 650));
+      return (lazyChildMap[row.id] || []).map((child) => ({ ...child }));
+    }
+
+    const treeGridLazy = createTreeGrid(document.getElementById("treeGridHostLazy"), {
+      rows: lazyRows,
+      chrome: false,
+      enableColumnResize: true,
+      lazyLoadChildren,
+      columns: [
+        {
+          key: "label",
+          label: "Name",
+          tree: true,
+          width: "320px",
+        },
+        { key: "status", label: "Status", width: "140px" },
+        { key: "location", label: "Location", width: "220px" },
+        { key: "createdAt", label: "Created", width: "180px" },
+        {
+          key: "actions",
+          label: "Actions",
+          width: "168px",
+          align: "right",
+          renderCell({ row }) {
+            return createActionCell(row, "treeGridLazy");
+          },
+        },
+      ],
+      onToggle(payload) {
+        writeLog("treeGridLazy.toggle", payload);
+      },
+      onLoadChildren(row, children) {
+        writeLog("treeGridLazy.loadChildren.complete", {
+          rowId: row.id,
+          childCount: children.length,
+        });
+      },
+      onRowClick(payload) {
+        writeLog("treeGridLazy.rowClick", payload);
+      },
+    });
+
+    document.getElementById("expandAllBtn").addEventListener("click", () => {
+      treeGrid.expandAll();
+      writeLog("treeGrid.expandAll", {});
+    });
+    document.getElementById("treeGridSearch").addEventListener("input", (event) => {
+      const term = event.target.value || "";
+      treeGrid.setSearchTerm(term);
+      writeLog("treeGrid.search", { term });
+    });
+    document.getElementById("clearTreeGridSearchBtn").addEventListener("click", () => {
+      const input = document.getElementById("treeGridSearch");
+      input.value = "";
+      treeGrid.setSearchTerm("");
+      writeLog("treeGrid.search.clear", {});
+      input.focus();
+    });
+    document.getElementById("collapseAllBtn").addEventListener("click", () => {
+      treeGrid.collapseAll();
+      writeLog("treeGrid.collapseAll", {});
+    });
+    document.getElementById("treeGridLargeSearch").addEventListener("input", (event) => {
+      const term = event.target.value || "";
+      treeGridLarge.setSearchTerm(term);
+      writeLog("treeGridLarge.search", { term });
+    });
+    document.getElementById("clearTreeGridLargeSearchBtn").addEventListener("click", () => {
+      const input = document.getElementById("treeGridLargeSearch");
+      input.value = "";
+      treeGridLarge.setSearchTerm("");
+      writeLog("treeGridLarge.search.clear", {});
+      input.focus();
+    });
+    document.getElementById("expandAllLargeBtn").addEventListener("click", () => {
+      treeGridLarge.expandAll();
+      writeLog("treeGridLarge.expandAll", {});
+    });
+    document.getElementById("collapseAllLargeBtn").addEventListener("click", () => {
+      treeGridLarge.collapseAll();
+      writeLog("treeGridLarge.collapseAll", {});
+    });
+    document.getElementById("expandLazyRootBtn").addEventListener("click", async () => {
+      await treeGridLazy.setExpanded("incident-42", true);
+      writeLog("treeGridLazy.expandRoot", { rowId: "incident-42" });
+    });
+    document.getElementById("refreshLazyIncidentBtn").addEventListener("click", async () => {
+      const children = await treeGridLazy.refreshChildren("incident-42");
+      writeLog("treeGridLazy.refreshChildren", {
+        rowId: "incident-42",
+        childCount: Array.isArray(children) ? children.length : 0,
+      });
+    });
+  </script>
+</body>
+</html>
+
